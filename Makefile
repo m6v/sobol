@@ -31,8 +31,8 @@ deb: clean
 	@mkdir -p $(BUILD_PATH)/usr/share/applications
 	@cp sobol4.desktop ibutton2dbus.desktop $(BUILD_PATH)/usr/share/applications
 
-	@mkdir -p $(BUILD_PATH)/etc/skel
-	@cp -r sobol4.desktop ibutton2dbus.desktop $(BUILD_PATH)/etc/skel
+	@mkdir -p $(BUILD_PATH)/etc/skel/Desktop
+	@cp -r sobol4.desktop ibutton2dbus.desktop $(BUILD_PATH)/etc/skel/Desktop
 
 	@echo "Создание симлинков на исполняемые файлы..."
 	@mkdir -p $(BUILD_PATH)/usr/local/bin

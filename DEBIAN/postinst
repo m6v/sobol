@@ -3,8 +3,16 @@ set -e
 
 case "$1" in
     configure)
+        echo "Копирование скелета в домашние каталоги существующих несистемных пользователей..."
+        if [ -d /etc/skel ]; then
+            while IFS=: read -r user _ uid gid _ home _; do
+                if [ "$uid" -ge 1000 ] && [ "$user" != "nobody" ] && [ -d "$home" ]; then
+                    tar -C /etc/skel -cf - . | tar -C "$home" --skip-old-files --owner="$uid" --group="$gid" -xf -
+                fi
+            done < /etc/passwd
+        fi
+
         echo "Запуск ibutton2dbus..."
-        # eval "$(who | awk 'match($0, /\(:[0-9]+\)/) {printf "ACTIVE_USER=%s DISPLAY_NUM=%s\n", $1, substr($0, RSTART+1, RLENGTH-2); exit}')"
         ACTIVE_USER=$(who | awk '/\(:[0-9]+\)/ {print $1; exit}')
         if [ -n "$ACTIVE_USER" ]; then
             USER_UID=$(id -u "$ACTIVE_USER")
