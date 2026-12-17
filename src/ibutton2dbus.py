@@ -62,6 +62,7 @@ class IButtonApp(dbus.service.Object):
 
         self.tray_menu.addSeparator()
         exit_action = QtWidgets.QAction("Выход", self.tray_menu)
+        exit_action.setEnabled(False)  # Отключение, чтобы пользователь случайно не вышел
         exit_action.triggered.connect(QtWidgets.QApplication.instance().quit)
         self.tray_menu.addAction(exit_action)
 

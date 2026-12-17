@@ -5,7 +5,8 @@ case "$1" in
     remove|upgrade|deconfigure)
         echo "Остановка ibutton2dbus для всех пользователей..."
         # Завершаем процессы по полной строке запуска скрипта
-        pkill -f "/opt/vlab/sobol4/src/ibutton2dbus.py" || true
+        pkill -f "/opt/sobol4/src/ibutton2dbus.py" || true
+        rm -f /run/user/*/ibutton2dbus.pid
     ;;
 
     failed-upgrade)

@@ -1,0 +1,38 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    configure)
+        echo "Запуск ibutton2dbus..."
+        # eval "$(who | awk 'match($0, /\(:[0-9]+\)/) {printf "ACTIVE_USER=%s DISPLAY_NUM=%s\n", $1, substr($0, RSTART+1, RLENGTH-2); exit}')"
+        ACTIVE_USER=$(who | awk '/\(:[0-9]+\)/ {print $1; exit}')
+        if [ -n "$ACTIVE_USER" ]; then
+            USER_UID=$(id -u "$ACTIVE_USER")
+            PID_FILE="/run/user/$USER_UID/ibutton2dbus.pid"
+
+            # Останавливаем старый процесс при обновлении пакета
+            /sbin/start-stop-daemon --stop --quiet --pidfile "$PID_FILE" --remove-pidfile 2>/dev/null || true
+
+            /sbin/start-stop-daemon --start --quiet --background \
+                --user "$ACTIVE_USER" \
+                --pidfile "$PID_FILE" \
+                --make-pidfile \
+                --chuid "$ACTIVE_USER" \
+                --chdir /opt/sobol4 \
+                --startas /usr/bin/python3 -- /opt/sobol4/src/ibutton2dbus.py
+
+        fi
+
+        ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+        # Код выполняемый в случае, если установка прервалась или произошел откат
+        ;;
+
+    *)
+        echo "postinst вызван с неизвестным аргументом: \$1" >&2
+        exit 1
+        ;;
+esac
+
+exit 0

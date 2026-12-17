@@ -1,13 +1,14 @@
 [Desktop Entry]
-Categories=Application;System;
-Exec=/opt/vlab/sobol4/src/ibutton2dbus.py
-Hidden=false
-Icon[ru_RU]=/opt/vlab/sobol4/img/ibutton.png
-Icon=/opt/vlab/sobol4/img/ibutton.png
+Type=Application
 Name[ru_RU]=Имитатор iButtons
 Name=Имитатор iButtons
+Comment=Запуск имитатора iButtons
+Exec=/opt/sobol4/src/ibutton2dbus.py
+Hidden=false
+Icon[ru_RU]=/opt/sobol4/img/ibutton.png
+Icon=/opt/sobol4/img/ibutton.png
 NoDisplay=false
-Path=/opt/vlab/sobol4/src/
+Path=/opt/sobol4/src/
 StartupNotify=false
 Terminal=false
-Type=Application
+Categories=Application;System;

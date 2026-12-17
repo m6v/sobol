@@ -1,6 +1,6 @@
 TARGET = sobol4emu
 RESOURCES = src/resources.py
-TARGET_PATH = /opt/vlab/sobol4
+TARGET_PATH = /opt/sobol4
 
 all: deb
 
@@ -18,24 +18,31 @@ deb: clean
 	$(eval GIT_REV  := $(shell git rev-list --count HEAD 2>/dev/null || echo 0))
 	$(eval PKG_VER  := $(BASE_VER).$(GIT_REV))
 
-
 	@mkdir -p $(BUILD_PATH)$(TARGET_PATH) $(BUILD_PATH)/etc/xdg/autostart
 	@cp -r src img ui $(BUILD_PATH)$(TARGET_PATH)
 	@cp ibuttons.json $(BUILD_PATH)$(TARGET_PATH)
 	@cp ibutton2dbus.desktop $(BUILD_PATH)/etc/xdg/autostart
 
-	# Глобальная иконка для меню приложений
+	@echo "Создание глобальной иконки для меню приложений..."
 	@mkdir -p $(BUILD_PATH)/usr/share/pixmaps
 	@cp img/sobol.png $(BUILD_PATH)/usr/share/pixmaps/sobol.png
-	# Ярлык для запуска имитатора ПАК "Соболь" из главного меню
+
+	@echo "Создание ярлыка для запуска имитатора ПАК "Соболь" из главного меню..."
 	@mkdir -p $(BUILD_PATH)/usr/share/applications
-	@cp sobol4.desktop $(BUILD_PATH)/usr/share/applications/sobol4.desktop
+	@cp sobol4.desktop ibutton2dbus.desktop $(BUILD_PATH)/usr/share/applications
+
+	@mkdir -p $(BUILD_PATH)/etc/skel
+	@cp -r sobol4.desktop ibutton2dbus.desktop $(BUILD_PATH)/etc/skel
+
+	@echo "Создание симлинков на исполняемые файлы..."
+	@mkdir -p $(BUILD_PATH)/usr/local/bin
+	@ln -sfn $(TARGET_PATH)/src/sobol4.py $(BUILD_PATH)/usr/local/bin/sobol4
+	@ln -sfn $(TARGET_PATH)/src/ibutton2dbus.py $(BUILD_PATH)/usr/local/bin/ibutton2dbus
 
 	@echo "Сборка deb-пакета..."
 	@dpkg-deb --build --root-owner-group $(BUILD_PATH) $(PKG_NAME)_$(PKG_VER)_$(PKG_ARCH).deb
 	@rm -rf $(BUILD_PATH)
-	@echo "Пакет успешно собран: $(PKG_NAME)_$(PKG_VER)_$(PKG_ARCH).deb"
-
+	@echo "Пакет  $(PKG_NAME)_$(PKG_VER)_$(PKG_ARCH).deb успешно собран"
 
 # $@ - имя цели ($(RESOURCES))
 # $< - имя первого переквизита (prerequisite, зависимость) (src/resources.qrc)
