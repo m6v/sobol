@@ -2,8 +2,8 @@
 
 __author__ = "Sergey Maksimov"
 __mail__ = "m6v@mail.ru"
-__version__ = '2.3'
-__date__ = "2026-05-09"
+__version__ = '2.4'
+__date__ = "2026-12-18"
 __copyright__ = "Copyright © 2026 Sergey Maksimov"
 __licence__ = "GNU Public Licence (GPL) v3"
 __application__ = "sobol4"
@@ -16,6 +16,7 @@ import dbus.mainloop.glib
 import json
 import logging
 import os
+import socket
 import sys
 from pathlib import Path
 
@@ -88,10 +89,52 @@ if __name__ == "__main__":
     except configparser.NoSectionError as e:
         logging.error(e)
 
+    # Путь к UNIX-сокету в каталоге текущей сессии ($XDG_RUNTIME_DIR)
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    sock_path = os.path.join(runtime_dir, program_name)
+    # Проверка, не запущена ли копия программы
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        client.connect(sock_path)
+        logging.info("Application is already running. Raising existing instance.")
+        client.sendall(b"RAISE")
+        client.close()
+        sys.exit(0)
+    except OSError:
+        # Удаление "зависшего файла", если сокет не отвечает
+        client.close()
+        if os.path.exists(sock_path):
+            os.unlink(sock_path)
+
+    # Создание UNIX-сокета для приема команд от дубликатов
+    server_sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server_sock.bind(sock_path)
+    server_sock.listen(1)
+    server_sock.setblocking(False)
+
     app = QtWidgets.QApplication(sys.argv)
     window = MainWindow()
+
+    # Интеграция сокета в цикл событий Qt через QSocketNotifier
+    notifier = QtCore.QSocketNotifier(server_sock.fileno(), QtCore.QSocketNotifier.Read, app)
+    def on_socket_activated():
+        conn, _ = server_sock.accept()
+        with conn:
+            if conn.recv(64) == b"RAISE":
+                window.setWindowState(window.windowState() & ~QtCore.Qt.WindowMinimized | QtCore.Qt.WindowActive)
+                window.show()
+                window.raise_()
+                window.activateWindow()
+
+    notifier.activated.connect(on_socket_activated)
+
     window.show()
     status = app.exec_()
+
+    # Удаляем файл сокета при штатном выходе
+    server_sock.close()
+    if os.path.exists(sock_path):
+        os.unlink(sock_path)
 
     config.set("window", "geometry", ";".join(map(str, config.window_geometry)))
     config.set("window", "state", str(config.window_state))

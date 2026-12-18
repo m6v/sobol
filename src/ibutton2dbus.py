@@ -28,7 +28,6 @@ base_path, program_name = Path(__file__).resolve().parent.parents[0], Path(__fil
 logfile =  Path.home().joinpath(".cache", program_name + ".log")
 logging.basicConfig(level=logging.INFO, filename=logfile, format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 
-logging.info(f"{program_name} started...")
 
 class IButtonApp(dbus.service.Object):
     def __init__(self, bus_name, object_path):
@@ -36,7 +35,7 @@ class IButtonApp(dbus.service.Object):
 
         self.config_file = Path.home().joinpath(".config", program_name + ".json")
         if not self.config_file.is_file():
-            # Если конфиг отсутствует, создать его, скопировав шаблон
+            # Если конфиг отсутствует, создание его из шаблона
             self.config_file.parent.mkdir(parents=True, exist_ok=True)
             global_template = base_path.joinpath("ibuttons.json")
             try:
@@ -46,15 +45,15 @@ class IButtonApp(dbus.service.Object):
                 logging.critical(f"Failed to copy global template from {global_template}: {e}")
                 raise
 
-        # Загрузить словарь ibuttons (упадет с Traceback в лог, если JSON поврежден)
+        # Загрузка словаря ibuttons (упадет с Traceback в лог, если JSON поврежден)
         with open(self.config_file, "r", encoding="utf-8") as f:
             self.ibuttons = json.load(f)
 
-        # Создать меню в системном лотке
+        # Создание меню в системном лотке
         self.tray_icon = QtWidgets.QSystemTrayIcon(QtGui.QIcon(str(base_path.joinpath("img/ibutton.png"))))
         self.tray_menu = QtWidgets.QMenu()
 
-        # Создать элементы меню
+        # Создание элементов меню
         for item_id in self.ibuttons:
             action = QtWidgets.QAction(str(item_id), self.tray_menu)
             action.triggered.connect(functools.partial(self.send_signal, item_id))
@@ -62,7 +61,8 @@ class IButtonApp(dbus.service.Object):
 
         self.tray_menu.addSeparator()
         exit_action = QtWidgets.QAction("Выход", self.tray_menu)
-        exit_action.setEnabled(False)  # Отключение, чтобы пользователь случайно не вышел
+        # Отключение, чтобы пользователь случайно не вышел
+        exit_action.setEnabled(False)
         exit_action.triggered.connect(QtWidgets.QApplication.instance().quit)
         self.tray_menu.addAction(exit_action)
 
@@ -116,10 +116,17 @@ if __name__ == "__main__":
 
     try:
         bus = dbus.SessionBus()
-        # Регистрация имени в шине
-        name = dbus.service.BusName("ru.navis.ibutton2dbus", bus)
+        # Регистрация имени в шине с параметром do_not_queue, который вместо постановки процесса
+        # в очередь ожидания выбрасывает NameExistsException, если имя уже занято,
+        # что предотвращает запуск второй копии программы в рамках сесии пользователя
+        name = dbus.service.BusName("ru.navis.ibutton2dbus", bus, do_not_queue=True)
+        logging.info(f"{program_name} started...")
         # Создание объекта по пути
         service = IButtonApp(name, "/ru/navis/ibutton2dbus")
         sys.exit(app.exec_())
+    except dbus.exceptions.NameExistsException:
+        logging.info("An instance of ibutton2dbus is already running in this session.")
+        sys.exit(0)
     except Exception as e:
         logging.critical(f"D-Bus service startup failed: {e}")
+        sys.exit(1)
